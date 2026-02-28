@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyTrack — Student Activity Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d0f14; --surface: #151820; --surface2: #1c2030; --border: #252a3a;
+    --accent: #6ee7b7; --accent2: #818cf8; --warn: #fbbf24;
+    --text: #e2e8f0; --muted: #64748b; --radius: 16px;
+    --font-head: 'Syne', sans-serif; --font-body: 'DM Sans', sans-serif;
+  }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: linear-gradient(rgba(110,231,183,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(110,231,183,0.03) 1px, transparent 1px);
+    background-size: 40px 40px; pointer-events: none; z-index: 0;
+  }
+  .blob { position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; }
+  .blob-1 { width: 400px; height: 400px; background: rgba(110,231,183,0.08); top: -100px; right: -100px; }
+  .blob-2 { width: 300px; height: 300px; background: rgba(129,140,248,0.07); bottom: 100px; left: -80px; }
+
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 32px;
+    background: rgba(13,15,20,0.88); backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { font-family: var(--font-head); font-weight: 800; font-size: 1.3rem; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 6px; }
+  .nav-btn {
+    background: none; border: none; color: var(--muted);
+    font-family: var(--font-body); font-size: 0.88rem;
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s;
+  }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: var(--surface2); color: var(--accent); }
+
+  main { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 48px 24px; }
+  .page { display: none; animation: fadeIn 0.35s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+  /* HOME */
+  .hero { text-align: center; padding: 56px 0 44px; }
+  .hero-badge {
+    display: inline-block; background: rgba(110,231,183,0.1); border: 1px solid rgba(110,231,183,0.25);
+    color: var(--accent); font-size: 0.72rem; font-weight: 500; letter-spacing: 1.5px;
+    text-transform: uppercase; padding: 6px 16px; border-radius: 100px; margin-bottom: 24px;
+  }
+  .hero h1 { font-family: var(--font-head); font-size: clamp(2.2rem,6vw,3.8rem); font-weight: 800; line-height: 1.1; letter-spacing: -2px; margin-bottom: 18px; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { color: var(--muted); font-size: 1.05rem; max-width: 460px; margin: 0 auto 32px; line-height: 1.7; font-weight: 300; }
+  .hero-cta {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--accent); color: #0d0f14;
+    font-family: var(--font-head); font-weight: 700; font-size: 0.92rem;
+    padding: 13px 26px; border-radius: 12px; border: none; cursor: pointer; transition: all 0.2s;
+  }
+  .hero-cta:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(110,231,183,0.25); }
+  .hero-cta svg { width: 17px; height: 17px; }
+
+  .stats-strip { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-top: 56px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px 22px; text-align: center; transition: border-color 0.2s; }
+  .stat-card:hover { border-color: var(--accent2); }
+  .stat-num { font-family: var(--font-head); font-size: 2.4rem; font-weight: 800; letter-spacing: -2px; color: var(--accent); display: block; }
+  .stat-label { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+  .progress-bar-bg { height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 12px; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg,var(--accent),var(--accent2)); border-radius: 99px; transition: width 0.7s cubic-bezier(0.34,1.56,0.64,1); }
+
+  /* ACTIVITIES */
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
+  .section-head h2 { font-family: var(--font-head); font-size: 1.55rem; font-weight: 700; letter-spacing: -0.5px; }
+  .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 0.78rem; padding: 6px 14px; border-radius: 100px; cursor: pointer; transition: all 0.2s; font-family: var(--font-body); }
+  .pill:hover { border-color: var(--accent2); color: var(--text); }
+  .pill.active { background: var(--accent2); border-color: var(--accent2); color: white; }
+
+  .activity-grid { display: flex; flex-direction: column; gap: 11px; }
+  .activity-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px 22px; display: flex; align-items: center; gap: 18px;
+    transition: all 0.25s; position: relative; overflow: hidden;
+  }
+  .activity-card::before { content:''; position:absolute; left:0;top:0;bottom:0; width:3px; background:var(--border); transition:background 0.3s; }
+  .activity-card:hover { border-color: var(--accent2); transform: translateX(4px); }
+  .activity-card:hover::before { background: var(--accent2); }
+  .activity-card.completed { opacity: 0.72; }
+  .activity-card.completed::before { background: var(--accent); }
+  .activity-icon { width: 46px; height: 46px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; background: var(--surface2); border: 1px solid var(--border); }
+  .activity-info { flex: 1; min-width: 0; }
+  .activity-name { font-family: var(--font-head); font-weight: 600; font-size: 0.97rem; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .activity-card.completed .activity-name { text-decoration: line-through; color: var(--muted); }
+  .activity-desc { color: var(--muted); font-size: 0.83rem; line-height: 1.5; font-weight: 300; }
+  .activity-meta { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .status-badge { font-size: 0.7rem; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; padding: 4px 11px; border-radius: 100px; }
+  .status-badge.pending { background: rgba(251,191,36,0.1); color: var(--warn); border: 1px solid rgba(251,191,36,0.2); }
+  .status-badge.completed { background: rgba(110,231,183,0.1); color: var(--accent); border: 1px solid rgba(110,231,183,0.2); }
+  .toggle-btn { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+  .toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .toggle-btn svg { width: 15px; height: 15px; }
+
+  /* PROGRESS */
+  .progress-page-header { margin-bottom: 32px; }
+  .progress-page-header h2 { font-family: var(--font-head); font-size: 2rem; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+  .progress-page-header p { color: var(--muted); font-weight: 300; }
+  .big-progress-card { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 34px; margin-bottom: 24px; }
+  .big-progress-label { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .big-progress-label .bpl-left { font-family: var(--font-head); font-size: 1.05rem; font-weight: 600; }
+  .big-progress-label .bpl-right { font-family: var(--font-head); font-size: 2.5rem; font-weight: 800; color: var(--accent); letter-spacing: -2px; }
+  .big-progress-bg { height: 9px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 11px; }
+  .big-progress-fill { height: 100%; background: linear-gradient(90deg,var(--accent),var(--accent2)); border-radius: 99px; transition: width 0.8s cubic-bezier(0.34,1.56,0.64,1); }
+  .big-progress-sub { color: var(--muted); font-size: 0.84rem; font-weight: 300; }
+  .category-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(200px,1fr)); gap: 14px; margin-top: 22px; }
+  .category-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; transition: border-color 0.2s; }
+  .category-card:hover { border-color: var(--accent2); }
+  .cat-icon { font-size: 1.5rem; margin-bottom: 9px; }
+  .cat-name { font-family: var(--font-head); font-weight: 600; font-size: 0.88rem; margin-bottom: 6px; }
+  .cat-prog { color: var(--muted); font-size: 0.78rem; margin-bottom: 9px; }
+  .cat-bar-bg { height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .cat-bar-fill { height: 100%; background: var(--accent2); border-radius: 99px; transition: width 0.6s; }
+
+  /* ADD */
+  .add-form { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 34px; max-width: 600px; }
+  .add-form h2 { font-family: var(--font-head); font-size: 1.75rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
+  .add-form .sub { color: var(--muted); font-weight: 300; margin-bottom: 30px; font-size: 0.88rem; }
+  .form-group { margin-bottom: 18px; }
+  .form-group label { display: block; font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 7px; }
+  .form-group input, .form-group textarea, .form-group select {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 11px 14px; color: var(--text);
+    font-family: var(--font-body); font-size: 0.93rem; outline: none; transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--accent2); }
+  .form-group textarea { resize: vertical; min-height: 85px; }
+  .form-group select option { background: var(--surface2); }
+  .icon-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+  .icon-opt { width: 40px; height: 40px; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; cursor: pointer; transition: all 0.2s; }
+  .icon-opt:hover { border-color: var(--accent2); }
+  .icon-opt.selected { border-color: var(--accent); background: rgba(110,231,183,0.1); }
+  .submit-btn { width: 100%; background: var(--accent); color: #0d0f14; font-family: var(--font-head); font-weight: 700; font-size: 0.93rem; padding: 13px 26px; border-radius: 12px; border: none; cursor: pointer; transition: all 0.2s; margin-top: 6px; }
+  .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(110,231,183,0.25); }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 26px; right: 26px; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 13px 18px; font-size: 0.88rem; display: flex; align-items: center; gap: 10px; transform: translateY(80px); opacity: 0; transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1); z-index: 999; max-width: 300px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  .empty-state { text-align:center; padding:60px 20px; color:var(--muted); }
+  .empty-state .es-icon { font-size:2.8rem; margin-bottom:12px; }
+  .empty-state p { font-family:var(--font-head); font-size:1rem; }
+
+  @media (max-width:640px) {
+    nav { padding: 14px 16px; }
+    .logo { font-size: 1.1rem; }
+    .nav-btn { padding: 6px 10px; font-size: 0.78rem; }
+    main { padding: 28px 14px; }
+    .stats-strip { grid-template-columns: 1fr 1fr; }
+    .stats-strip .stat-card:last-child { grid-column: span 2; }
+    .activity-card { flex-wrap: wrap; }
+    .activity-meta { width: 100%; justify-content: flex-end; }
+    .category-grid { grid-template-columns: 1fr 1fr; }
+    .add-form { padding: 22px 16px; }
+    .big-progress-card { padding: 22px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<nav>
+  <div class="logo">Study<span>Track</span></div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="showPage('home',this)">Home</button>
+    <button class="nav-btn" onclick="showPage('activities',this)">Activities</button>
+    <button class="nav-btn" onclick="showPage('progress',this)">Progress</button>
+    <button class="nav-btn" onclick="showPage('add',this)">+ Add</button>
+  </div>
+</nav>
+
+<main>
+
+  <!-- HOME -->
+  <section class="page active" id="page-home">
+    <div class="hero">
+      <div class="hero-badge">🎓 Hackathon — Level 1</div>
+      <h1>Track your learning.<br><em>Own your progress.</em></h1>
+      <p>A lightweight front-end student activity tracker. Stay organized, mark tasks done, and watch your progress grow.</p>
+      <button class="hero-cta" onclick="showPage('activities',document.querySelectorAll('.nav-btn')[1])">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+        View Activities
+      </button>
+    </div>
+    <div class="stats-strip">
+      <div class="stat-card">
+        <span class="stat-num" id="home-total">0</span>
+        <div class="stat-label">Total Activities</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num" id="home-done">0</span>
+        <div class="stat-label">Completed</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num" id="home-pct">0%</span>
+        <div class="stat-label">Progress Rate</div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="home-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACTIVITIES -->
+  <section class="page" id="page-activities">
+    <div class="section-head">
+      <h2>All Activities</h2>
+      <div class="filter-pills">
+        <button class="pill active" onclick="filterAct('all',this)">All</button>
+        <button class="pill" onclick="filterAct('pending',this)">Pending</button>
+        <button class="pill" onclick="filterAct('completed',this)">Completed</button>
+      </div>
+    </div>
+    <div class="activity-grid" id="activity-grid"></div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section class="page" id="page-progress">
+    <div class="progress-page-header">
+      <h2>Progress Overview</h2>
+      <p>See how far you've come in your learning journey.</p>
+    </div>
+    <div class="big-progress-card">
+      <div class="big-progress-label">
+        <span class="bpl-left">Overall Completion</span>
+        <span class="bpl-right" id="prog-pct-big">0%</span>
+      </div>
+      <div class="big-progress-bg"><div class="big-progress-fill" id="prog-bar-big" style="width:0%"></div></div>
+      <div class="big-progress-sub" id="prog-sub">Loading...</div>
+    </div>
+    <div class="section-head"><h2>By Category</h2></div>
+    <div class="category-grid" id="category-grid"></div>
+  </section>
+
+  <!-- ADD -->
+  <section class="page" id="page-add">
+    <div class="add-form">
+      <h2>Add Activity</h2>
+      <p class="sub">Create a new learning task to track.</p>
+      <div class="form-group">
+        <label>Activity Name</label>
+        <input type="text" id="inp-name" placeholder="e.g. Read Chapter 5 of DSA" maxlength="60">
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="inp-desc" placeholder="What does this activity involve?"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="inp-cat">
+          <option value="Reading">📖 Reading</option>
+          <option value="Coding">💻 Coding</option>
+          <option value="Assignment">📝 Assignment</option>
+          <option value="Practice">🎯 Practice</option>
+          <option value="Research">🔬 Research</option>
+          <option value="Project">🚀 Project</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Icon</label>
+        <div class="icon-picker" id="icon-picker">
+          <div class="icon-opt selected" data-icon="📖" onclick="pickIcon(this)">📖</div>
+          <div class="icon-opt" data-icon="💻" onclick="pickIcon(this)">💻</div>
+          <div class="icon-opt" data-icon="📝" onclick="pickIcon(this)">📝</div>
+          <div class="icon-opt" data-icon="🎯" onclick="pickIcon(this)">🎯</div>
+          <div class="icon-opt" data-icon="🔬" onclick="pickIcon(this)">🔬</div>
+          <div class="icon-opt" data-icon="🚀" onclick="pickIcon(this)">🚀</div>
+          <div class="icon-opt" data-icon="🧮" onclick="pickIcon(this)">🧮</div>
+          <div class="icon-opt" data-icon="🎨" onclick="pickIcon(this)">🎨</div>
+          <div class="icon-opt" data-icon="📊" onclick="pickIcon(this)">📊</div>
+          <div class="icon-opt" data-icon="🌐" onclick="pickIcon(this)">🌐</div>
+        </div>
+      </div>
+      <button class="submit-btn" onclick="addActivity()">Add Activity →</button>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast">
+  <span id="toast-icon">✅</span>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+// ─── Data ─────────────────────────────────────────────────────────────────────
+const SEED = [
+  {id:1, name:"Read Introduction to Algorithms", desc:"Cover chapters 1–3 of CLRS textbook.", icon:"📖", category:"Reading", completed:true},
+  {id:2, name:"Complete HTML & CSS Assignment", desc:"Build a responsive landing page for the hackathon project.", icon:"📝", category:"Assignment", completed:true},
+  {id:3, name:"Practice JavaScript Arrays", desc:"Solve 10 LeetCode problems on arrays and hash maps.", icon:"💻", category:"Coding", completed:false},
+  {id:4, name:"Research on React Hooks", desc:"Study useState, useEffect and custom hooks from documentation.", icon:"🔬", category:"Research", completed:false},
+  {id:5, name:"Build Student Tracker UI", desc:"Design and implement the front-end activity tracker app.", icon:"🚀", category:"Project", completed:false},
+  {id:6, name:"Submit Weekly Progress Report", desc:"Fill in the weekly reflection form and share with mentor.", icon:"🎯", category:"Practice", completed:true},
+];
+
+let activities = [], filter = 'all', selIcon = '📖', nextId = 100;
+
+function load() {
+  try { activities = JSON.parse(localStorage.getItem('st_acts') || 'null') || JSON.parse(JSON.stringify(SEED)); }
+  catch(e) { activities = JSON.parse(JSON.stringify(SEED)); }
+  nextId = activities.reduce((m,a) => Math.max(m, a.id), 0) + 1;
+}
+function save() { try { localStorage.setItem('st_acts', JSON.stringify(activities)); } catch(e){} }
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function renderHome() {
+  const total = activities.length, done = activities.filter(a=>a.completed).length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('home-total').textContent = total;
+  document.getElementById('home-done').textContent = done;
+  document.getElementById('home-pct').textContent = pct + '%';
+  document.getElementById('home-bar').style.width = pct + '%';
+}
+
+function renderActivities() {
+  const grid = document.getElementById('activity-grid');
+  const list = filter === 'all' ? activities : activities.filter(a => filter==='completed' ? a.completed : !a.completed);
+  if (!list.lengt
