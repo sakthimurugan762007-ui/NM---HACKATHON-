@@ -328,4 +328,107 @@ function renderHome() {
 function renderActivities() {
   const grid = document.getElementById('activity-grid');
   const list = filter === 'all' ? activities : activities.filter(a => filter==='completed' ? a.completed : !a.completed);
-  if (!list.lengt
+  if (!list.length) {
+   grid.innerHTML = `<div class="empty-state"><div class="es-icon">🌙</div><p>No activities here yet.</p></div>`;
+    return;
+  }
+  grid.innerHTML = list.map(a => `
+    <div class="activity-card ${a.completed?'completed':''}" id="card-${a.id}">
+      <div class="activity-icon">${a.icon}</div>
+      <div class="activity-info">
+        <div class="activity-name">${escHtml(a.name)}</div>
+        <div class="activity-desc">${escHtml(a.desc)}</div>
+      </div>
+      <div class="activity-meta">
+      <span class="status-badge ${a.completed?'completed':'pending'}">${a.completed?'Completed':'Pending'}</span>
+        <button class="toggle-btn" onclick="toggle(${a.id})" title="${a.completed?'Mark Pending':'Mark Completed'}">
+          ${a.completed
+            ? `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`
+            : `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`}
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+function renderProgress() {
+  const total = activities.length, done = activities.filter(a=>a.completed).length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('prog-pct-big').textContent = pct + '%';
+  document.getElementById('prog-bar-big').style.width = pct + '%';
+  document.getElementById('prog-sub').textContent = `${done} out of ${total} activities completed`;
+const cats = {};
+  activities.forEach(a => {
+    if (!cats[a.category]) cats[a.category] = {total:0, done:0, icon:a.icon};
+    cats[a.category].total++;
+    if (a.completed) cats[a.category].done++;
+  });
+  document.getElementById('category-grid').innerHTML = Object.entries(cats).map(([name,d]) => {
+    const p = d.total ? Math.round(d.done/d.total*100) : 0;
+    return `<div class="category-card">
+      <div class="cat-icon">${d.icon}</div>
+      <div class="cat-name">${name}</div>
+      <div class="cat-prog">${d.done}/${d.total} tasks</div>
+      <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${p}%"></div></div>
+    </div>`;
+  }).join('');
+}
+// ─── Actions ──────────────────────────────────────────────────────────────────
+function toggle(id) {
+  const a = activities.find(x=>x.id===id);
+  if (!a) return;
+  a.completed = !a.completed;
+  save(); renderActivities(); renderHome(); renderProgress();
+  toast(a.completed ? '✅' : '↩️', a.completed ? 'Marked as Completed!' : 'Marked as Pending');
+}
+
+function filterAct(f, btn) {
+  filter = f;
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  renderActivities();
+}
+
+function addActivity() {
+  const name = document.getElementById('inp-name').value.trim();
+  const desc = document.getElementById('inp-desc').value.trim();
+  const cat  = document.getElementById('inp-cat').value;
+  if (!name) { toast('⚠️','Please enter an activity name'); return; }
+  activities.push({id:nextId++, name, desc: desc||'No description provided.', icon:selIcon, category:cat, completed:false});
+  save(); renderHome(); renderActivities(); renderProgress();
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-desc').value = '';
+  toast('🎉','Activity added!');
+  setTimeout(()=>showPage('activities',document.querySelectorAll('.nav-btn')[1]), 700);
+}
+ function pickIcon(el) {
+  document.querySelectorAll('.icon-opt').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  selIcon = el.dataset.icon;
+}
+
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id==='activities') renderActivities();
+  if (id==='progress')   renderProgress();
+  if (id==='home')       renderHome();
+}
+ let _tt;
+function toast(icon, msg) {
+  clearTimeout(_tt);
+  document.getElementById('toast-icon').textContent = icon;
+  document.getElementById('toast-msg').textContent  = msg;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  _tt = setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// Init
+load(); renderHome();
+</script>
+</body>
+</html>
